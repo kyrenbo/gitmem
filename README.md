@@ -34,11 +34,21 @@ gitmem write --name bare-pytest-syspath --tags ci,pytest \
 gitmem recall "CI 测试全挂"
 gitmem doctor
 
+# 冷启动：从现有仓库的提交历史提炼初始记忆（默认 dry-run，--yes 才落盘）
+gitmem import /path/to/your-repo            # 只列候选
+gitmem import /path/to/your-repo --yes      # 确认写入
+
 # agent 的视角（MCP 配置）
 # { "mcpServers": { "gitmem": { "command": "gitmem-mcp" } } }
 ```
 
 挂上 MCP 后约定三步（server 自带 prompt 引导）：**开工先 `memory_recall` 查旧账 → 干活 → 收工 `memory_write` 记新账**。
+
+### 记忆 vs git log（常见疑问）
+
+commit 记「做了什么」，记忆记「学到了什么」。环境事实、协作偏好、跨仓库约定、
+调研结论——这些没有 diff 的知识写进 commit 是污染，是 gitmem 的宿主；
+`import` 只从历史里捞教训型 commit（fix/根因/治本口径），其余知识靠日常 `write` 积累。
 
 ## 记忆格式
 
