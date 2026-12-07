@@ -117,3 +117,13 @@ class TestDoctor:
         s = make_store(tmp_path)
         p = s.init_readme()
         assert p.exists() and 'gitmem' in p.read_text(encoding='utf-8')
+
+
+class TestSkipNonMemoryFiles:
+    def test_readme_not_a_memory(self, tmp_path):
+        """init 的 README.md 是说明文件，不算记忆也不进 doctor 坏文件"""
+        s = make_store(tmp_path)
+        s.init_readme()
+        s.write(entry())
+        assert [e.name for e in s.all_entries()] == ['demo']
+        assert s.doctor()['broken_files'] == []
