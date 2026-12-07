@@ -14,6 +14,8 @@ from pathlib import Path
 from .model import DECAY_CANDIDATE, MemoryEntry, parse_memory, slugify
 
 INDEX_NAME = 'INDEX.md'
+# 非记忆文件：目录说明与派生索引，遍历时跳过（doctor 不再误报「坏文件」）
+SKIP_FILES = {INDEX_NAME, 'README.md'}
 
 
 class MemoryStore:
@@ -54,10 +56,10 @@ class MemoryStore:
         return False
 
     def all_entries(self) -> list[MemoryEntry]:
-        """全部记忆（INDEX.md 跳过；解析失败的文件跳过不炸库）"""
+        """全部记忆（说明/索引文件跳过；解析失败的文件跳过不炸库）"""
         out: list[MemoryEntry] = []
         for path in sorted(self.dir.glob('*.md')):
-            if path.name == INDEX_NAME:
+            if path.name in SKIP_FILES:
                 continue
             try:
                 out.append(parse_memory(path.read_text(encoding='utf-8')))
@@ -101,7 +103,7 @@ class MemoryStore:
         broken: list[str] = []
         entries: list[MemoryEntry] = []
         for path in sorted(self.dir.glob('*.md')):
-            if path.name == INDEX_NAME:
+            if path.name in SKIP_FILES:
                 continue
             try:
                 entries.append(parse_memory(path.read_text(encoding='utf-8')))
