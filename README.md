@@ -79,8 +79,8 @@ decay: keep
 
 ## 状态
 
-v0.1.0：核心库（模型/存储/召回）+ MCP server + CLI，61 tests。
-规划中：从 git commit 历史导入初始记忆（`gitmem import --from-git`）、衰减自动归档、`skills/gitmem-usage` 记忆写作规范。
+v0.2.0：核心库 + MCP server（5 工具）+ CLI（8 子命令，含 `import` 冷启动）+ 写作规范 skill，77 tests。
+规划中：仓库级（`.agent-memory/`）与全局级（`~/.gitmem`）双层记忆、LLM rerank 插槽（默认零 AI 依赖不变）、衰减自动归档。
 
 ## License
 
