@@ -8,7 +8,14 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'src'))
 
-from gitmem.server import mcp, memory_forget, memory_recall, memory_stats, memory_write
+from gitmem.server import (
+    mcp,
+    memory_forget,
+    memory_import_from_git,
+    memory_recall,
+    memory_stats,
+    memory_write,
+)
 
 
 def run(coro):
@@ -71,3 +78,28 @@ class TestToolCalls:
             memory_write(name=f'm{i}', body=f'ci 相关记忆 {i}', tags='ci')
         text = memory_recall(query='ci', limit=3)
         assert text.count('## ') == 3
+
+
+class TestMemoryImportTool:
+    def test_import_tool_lists_candidates(self, isolated_root, tmp_path):
+        import subprocess
+        repo = tmp_path / 'proj'
+        repo.mkdir()
+        subprocess.run(['git', '-C', str(repo), 'init', '-q', '-b', 'main'], check=True)
+        subprocess.run(['git', '-C', str(repo), '-c', 'user.name=t', '-c', 'user.email=t@t',
+                        'commit', '--allow-empty', '-q', '-m',
+                        'fix: 编码崩溃', '-m', '根因：GBK。'], check=True,
+                       capture_output=True, text=True)
+        out = memory_import_from_git(repo_path=str(repo))
+        assert '筛选到 1 条候选' in out
+        assert '未写入' in out   # dry-run 契约
+
+    def test_import_tool_no_candidates(self, isolated_root, tmp_path):
+        import subprocess
+        repo = tmp_path / 'clean'
+        repo.mkdir()
+        subprocess.run(['git', '-C', str(repo), 'init', '-q', '-b', 'main'], check=True)
+        subprocess.run(['git', '-C', str(repo), '-c', 'user.name=t', '-c', 'user.email=t@t',
+                        'commit', '--allow-empty', '-q', '-m', 'feat: 只有功能'], check=True,
+                       capture_output=True, text=True)
+        assert '没有筛选到' in memory_import_from_git(repo_path=str(repo))
