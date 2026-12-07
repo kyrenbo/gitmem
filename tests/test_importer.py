@@ -42,6 +42,12 @@ class TestIsLessonCommit:
         assert not is_lesson_commit('feat: 加功能', '')
         assert not is_lesson_commit('docs: 更新文档', '')
 
+    def test_action_prefix_rejected_even_with_lesson_words(self):
+        """真实误收案例：docs commit 正文含"真实教训入规范"被误选——
+        动作记录前缀直接排除，关键词不救"""
+        assert not is_lesson_commit('docs: 记忆写作规范', '- 什么值得记：真实教训入规范')
+        assert not is_lesson_commit('feat: import 核心', '前车之鉴：保守口径')
+
 
 class TestImportFromGit:
     def test_only_lessons_selected(self, repo_with_history):
@@ -64,3 +70,17 @@ class TestImportFromGit:
         s = MemoryStore(tmp_path / 'lib')
         s.init_readme()
         assert s.all_entries() == []   # import 本身不碰存储
+
+
+class TestSubjectNotPolluted:
+    def test_body_first_line_not_merged_into_subject(self, tmp_path):
+        """%b 无前导换行时旧 `|` 分隔会把 body 首行并进 subject（真实污染案例）
+        ——改用 %n 分隔后 subject 必须纯净"""
+        repo = tmp_path / 'p'
+        repo.mkdir()
+        git(repo, 'init', '-q', '-b', 'main')
+        git(repo, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit',
+            '--allow-empty', '-q', '-m', 'fix: 纯净标题', '-m', '- 列表首行')
+        c = import_from_git(repo)[0]
+        assert '|' not in c.body.splitlines()[0]
+        assert c.body.splitlines()[0] == 'fix: 纯净标题'

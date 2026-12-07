@@ -23,6 +23,8 @@ from .model import MemoryEntry, slugify
 
 # subject 前缀白名单（教训型动作）
 _FIX_PREFIXES = ('fix', 'hotfix', 'revert', 'bugfix')
+# 动作记录型前缀：无论如何不收（教训词出现在正文多为引用）
+_ACTION_PREFIXES = ('feat', 'docs', 'chore', 'style', 'test', 'perf', 'refactor')
 # message 教训关键词（中英）
 _LESSON_WORDS = ('根因', '治本', '教训', '踩坑', '踩过的坑', '漂移', '误报',
                  '死锁', '翻车', '前车之鉴', 'regression', 'gotcha')
@@ -39,17 +41,30 @@ def _run_git(repo: Path, *args: str) -> str:
 
 
 def is_lesson_commit(subject: str, body: str) -> bool:
-    """是否教训型 commit（保守口径）"""
+    """是否教训型 commit（保守口径）。
+
+    - fix/hotfix/revert/bugfix 前缀 → 直接入选
+    - feat/docs/chore/style/test/perf/refactor 前缀 → 直接排除
+      （动作记录；即使正文提到"教训"也多半是引用而非本commit的教训——
+       真实误收案例：docs commit 正文含"真实教训入规范"被误选）
+    - 其余前缀/无前缀 → message 含教训关键词才入选
+    """
     subject_lower = subject.strip().lower()
     prefix = subject_lower.split(':', 1)[0].strip() if ':' in subject_lower else ''
     if prefix in _FIX_PREFIXES:
         return True
+    if prefix in _ACTION_PREFIXES:
+        return False
     full = f'{subject}\n{body}'.lower()
     return any(w in full for w in _LESSON_WORDS)
 
 
 def _parse_log(raw: str) -> list[dict]:
-    """git log --pretty=format:%h|%ad|%s|%b 自定义分隔格式 → 结构化列表"""
+    """git log --pretty=format:%h|%ad|%s%n%b 自定义格式 → 结构化列表。
+
+    subject 与 body 用换行（%n）分隔而非 `|`——body 无前导换行时
+    `|` 分隔会把 body 首行并进 subject（真实污染案例）。
+    """
     commits: list[dict] = []
     for block in raw.split('\x1e'):   # 记录分隔符
         block = block.strip()
@@ -58,7 +73,7 @@ def _parse_log(raw: str) -> list[dict]:
         lines = block.splitlines()
         if not lines:
             continue
-        head = lines[0].split('|', 2)
+        head = lines[0].split('|')
         if len(head) < 3:
             continue
         sha, date_text, subject = head[0].strip(), head[1].strip(), head[2].strip()
@@ -81,7 +96,7 @@ def import_from_git(repo: Path, limit: int = 50) -> list[MemoryEntry]:
     if not (repo / '.git').exists():
         raise RuntimeError(f'不是 git 仓库: {repo}')
     raw = _run_git(
-        repo, 'log', '--pretty=format:%h|%ad|%s|%b%x1e',
+        repo, 'log', '--pretty=format:%h|%ad|%s%n%b%x1e',
         '--date=short', '-n', str(max(1, limit)))
     candidates: list[MemoryEntry] = []
     seen_names: set[str] = set()
