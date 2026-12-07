@@ -9,35 +9,68 @@
 
 向量库记忆（Mem0 等）记完你**不知道它记了什么**。gitmem 反着来：
 
-- 每条记忆 = 一个 markdown 文件（frontmatter + 正文），随时 `cat`、能 diff、能 `git revert` 一次错误认知
-- 召回靠**关键词 + 结构化信号**（标签/互链/召回计数），零向量库、零 API 费用
-- 记忆有生命周期：`recalled-count` 越用越强，久未召回自动进归档候选——agent 会遗忘才健康
-- `git log .agent-memory/` 就是 agent 的成长史
+- **一条记忆 = 一个 markdown 文件**：随时 `cat`、能 diff、能 `git revert` 一次错误认知
+- **召回零费用**：关键词 + 标签 + 互链评分，零向量库、零 API 费用；整段子串匹配天然支持中文
+- **记忆有生命周期**：命中自动记账（`recalled-count` 越用越强），久未召回进归档候选——agent 会遗忘才健康
+- **成长史**：`git log .agent-memory/` 就是 agent 学会了什么的完整时间线
 
 ## 形态
 
 | 形态 | 入口 | 给谁用 |
 |---|---|---|
-| MCP server | `gitmem-mcp` | agent（工具：`memory_recall` / `memory_write` / `memory_forget` / `memory_stats`） |
-| CLI | `gitmem <cmd>` | 人（审阅 / 体检 / 归档 / 从 commit 历史导入初始记忆） |
+| MCP server | `gitmem-mcp` | agent（`memory_recall` / `memory_write` / `memory_forget` / `memory_stats` + 开工清单 prompt） |
+| CLI | `gitmem <cmd>` | 人（审阅 / 体检 / 归档 / 召回） |
 | 格式规范 | `.agent-memory/` 目录结构 | 开放格式：不用本工具、手写 markdown 也是合法用户 |
-| Skill | `skills/gitmem-usage/SKILL.md` | 说明书写作规范（什么值得记、怎么写好一条） |
 
 ## 快速开始
 
 ```bash
 pip install -e .
-gitmem init                      # 初始化 .agent-memory/
-gitmem write --name bare-pytest-syspath \
-  --tags ci,pytest \
-  --body "裸 pytest 不把 CWD 加 sys.path；CI 统一 python -m"
-gitmem recall "CI 测试全挂"       # → 命中上面这条
-gitmem-mcp                       # 或以 MCP server 运行挂给 agent
+
+# 人的视角
+gitmem init
+gitmem write --name bare-pytest-syspath --tags ci,pytest \
+  --body "裸 pytest 不把 CWD 加 sys.path；治本：根 conftest.py + CI 统一 python -m"
+gitmem recall "CI 测试全挂"
+gitmem doctor
+
+# agent 的视角（MCP 配置）
+# { "mcpServers": { "gitmem": { "command": "gitmem-mcp" } } }
 ```
+
+挂上 MCP 后约定三步（server 自带 prompt 引导）：**开工先 `memory_recall` 查旧账 → 干活 → 收工 `memory_write` 记新账**。
+
+## 记忆格式
+
+一条记忆一个文件（`.agent-memory/<name>.md`）：
+
+```markdown
+---
+name: bare-pytest-syspath
+created: 2026-12-07
+last-recalled: 2026-12-20
+recalled-count: 3
+tags: [ci, pytest]
+decay: keep
+---
+裸 pytest 不把 CWD 加 sys.path，本地绿 CI 全挂。
+
+治本：根 conftest.py + CI 统一 python -m。
+关联：[[ruff-version-drift]]
+```
+
+`INDEX.md` 是派生物（由工具生成勿手编）；正文 `[[互链]]` 自动纳入体检（断链检测）。
+
+## 设计取舍（诚实边界）
+
+- 召回是**关键词+结构化匹配**，非语义检索——精确词命中强，同义改写弱（v0.2 留 rerank 插槽，默认零 AI 依赖不变）
+- 记忆质量靠写入把关（prompt 引导"只记学到的"），不做自动事实抽取——**宁缺毋假，假记忆比没记忆更害人**
+- 单机单根（`GITMEM_ROOT`，默认 `~/.gitmem`）；仓库级/全局级双层规划在 v0.2
 
 ## 状态
 
-v0.1.0：核心库（模型/存储/召回/衰减）+ MCP server + CLI。后续：从 git 历史导入初始记忆、跨仓库全局记忆、LLM rerank 插槽（默认零 AI 依赖）。
+v0.1.0：核心库（模型/存储/召回）+ MCP server + CLI，61 tests。
+规划中：从 git commit 历史导入初始记忆（`gitmem import --from-git`）、衰减自动归档、`skills/gitmem-usage` 记忆写作规范。
 
 ## License
 
