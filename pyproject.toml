@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "gitmem"
-version = "0.1.0"
+version = "0.2.0"
 description = "Markdown 原生的 agent 记忆层：纯文件、可 git、可 diff——给 AI 助手装上人可读的长期记忆 / Git-native memory for AI agents: plain markdown, human-readable, version-controlled"
 readme = "README.md"
 requires-python = ">=3.10"
