@@ -96,6 +96,27 @@ def memory_stats() -> str:
     return '\n'.join(lines)
 
 
+@mcp.tool()
+def memory_import_from_git(repo_path: str) -> str:
+    """从 git 仓库提交历史提炼教训型初始记忆（dry-run 列候选）。
+
+    筛选保守口径：fix/revert 前缀或 message 含根因/治本/踩坑等教训词。
+    只列候选不落盘——把候选名报给用户，经确认后逐条 memory_write（可顺手
+    补上更贴切的标签与摘要再写，比机器直写质量高）。
+    """
+    from .importer import import_from_git
+    try:
+        candidates = import_from_git(Path(repo_path))
+    except RuntimeError as e:
+        return f'失败：{e}'
+    if not candidates:
+        return '历史里没有筛选到教训型 commit（口径保守：宁缺毋假）。'
+    lines = [f'筛选到 {len(candidates)} 条候选（未写入，确认后用 memory_write 落盘）：']
+    for c in candidates:
+        lines.append(f'- {c.name}：{c.summary()}')
+    return '\n'.join(lines)
+
+
 @mcp.prompt()
 def startup_checklist() -> str:
     """开工清单：先查旧账再动手，收工写新账。"""

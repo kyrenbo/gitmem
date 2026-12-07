@@ -70,3 +70,42 @@ class TestDoctor:
         main(['write', '--name', 'a', '--body', '内容'])
         main(['stats'])
         assert '总数：1' in capsys.readouterr().out
+
+
+class TestImportFromGit:
+    @pytest.fixture
+    def history_repo(self, tmp_path):
+        import subprocess
+        repo = tmp_path / 'proj'
+        repo.mkdir()
+        for args in (
+            ['init', '-q', '-b', 'main'],
+            ['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit',
+             '--allow-empty', '-q', '-m', 'feat: 普通功能'],
+            ['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit',
+             '--allow-empty', '-q', '-m', 'fix: EOF 级联死锁',
+             '-m', '根因：kill 后未回收子进程。治本：wait() 收尾。'],
+        ):
+            subprocess.run(['git', '-C', str(repo), *args], check=True,
+                           capture_output=True, text=True)
+        return repo
+
+    def test_dry_run_lists_without_writing(self, root, history_repo, capsys):
+        assert main(['import', str(history_repo)]) == 0
+        out = capsys.readouterr().out
+        assert '筛选到 1 条候选' in out
+        assert 'dry-run 未写入' in out
+        assert not (root / '.agent-memory' / 'eof-cascade死锁.md').exists() \
+            and list((root / '.agent-memory').glob('*.md')) == []
+
+    def test_yes_writes_and_rebuilds_index(self, root, history_repo, capsys):
+        main(['init'])
+        assert main(['import', str(history_repo), '--yes']) == 0
+        out = capsys.readouterr().out
+        assert '已写入 1 条' in out
+        names = [p.stem for p in (root / '.agent-memory').glob('*.md')]
+        assert any('eof' in n for n in names)
+        assert (root / '.agent-memory' / 'INDEX.md').exists()
+
+    def test_not_a_repo_rc1(self, tmp_path):
+        assert main(['import', str(tmp_path)]) == 1

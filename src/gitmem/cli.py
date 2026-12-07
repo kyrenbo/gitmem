@@ -16,6 +16,33 @@ from .recall import recall as _recall
 from .store import MemoryStore
 
 
+def _cmd_import(args) -> int:
+    """从 git 历史提炼初始记忆：默认 dry-run 列候选，--yes 落盘"""
+    from .importer import import_from_git
+    store = _store(args)
+    try:
+        candidates = import_from_git(Path(args.repo), limit=args.limit)
+    except RuntimeError as e:
+        print(f'失败：{e}')
+        return 1
+    if not candidates:
+        print('历史里没有筛选到教训型 commit（口径保守：宁缺毋假）')
+        return 0
+    print(f'筛选到 {len(candidates)} 条候选：')
+    for c in candidates:
+        print(f'  - {c.name}  [{",".join(c.tags)}]  {c.summary()}')
+    if not args.yes:
+        print('\n默认 dry-run 未写入。确认无误后加 --yes 落盘。')
+        return 0
+    written = 0
+    for c in candidates:
+        _, created = store.write(c)
+        written += 1 if created else 0
+    store.rebuild_index()
+    print(f'\n已写入 {written} 条到 {store.dir}（重复名自动跳过）')
+    return 0
+
+
 def _store(args) -> MemoryStore:
     root = Path(args.root or os.environ.get('GITMEM_ROOT', Path.home() / '.gitmem'))
     return MemoryStore(root)
@@ -110,6 +137,12 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser('init', help='初始化记忆库目录')
     p.set_defaults(func=_cmd_init)
+
+    p = sub.add_parser('import', help='从 git 提交历史提炼教训型初始记忆')
+    p.add_argument('repo', help='目标仓库路径')
+    p.add_argument('--limit', type=int, default=50, help='最多回看的提交数')
+    p.add_argument('--yes', action='store_true', help='确认落盘（默认 dry-run 只列候选）')
+    p.set_defaults(func=_cmd_import)
 
     p = sub.add_parser('write', help='写入/更新一条记忆（upsert）')
     p.add_argument('--name', required=True, help='记忆名（唯一键）')

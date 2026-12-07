@@ -7,8 +7,14 @@
 
 ## [Unreleased]
 
+### 新增
+- **`gitmem import`（冷启动）**：从 git 提交历史提炼教训型初始记忆——保守口径（fix/revert 前缀或根因/治本/踩坑等教训词），feat:/docs: 动作记录不收；默认 dry-run 列候选、`--yes` 才落盘；MCP 侧同步暴露 `memory_import_from_git`（agent 可代用户初始化）
+- 修复：`gitmem init` 的目录说明 README.md 不再被误报为「坏文件」（doctor/all_entries 跳过 SKIP_FILES）
+
+### 新增
+- **`skills/gitmem-usage`**：记忆写作规范 SKILL.md——什么值得记/不值得记、一条好记忆的三段式与中英双标签、使用节奏（含真实教训：中文"编码"匹配不到英文 tag "encoding"）
+
 ### 计划
-- 从 git commit 历史提炼初始记忆（`gitmem import --from-git`）
 - 跨仓库全局记忆（`~/.gitmem`）与仓库级记忆（`.agent-memory/`）双层
 - LLM rerank 插槽（默认零 AI 依赖不变）
 
