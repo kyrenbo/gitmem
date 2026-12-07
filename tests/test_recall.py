@@ -30,7 +30,6 @@ class TestTokenize:
 
 class TestScore:
     def test_zero_for_unrelated(self):
-        s = seeded_store
         e = MemoryEntry(name='x', body='完全不相关的内容', tags=[])
         assert score(e, 'quantum physics') == 0.0
 
