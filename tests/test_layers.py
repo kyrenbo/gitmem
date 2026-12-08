@@ -68,9 +68,9 @@ class TestRecallAll:
         local, glob = _stores(tmp_path)
         dl = DualLayer(local, glob)
         e = MemoryEntry(name='new-mem', body='新记忆')
-        path, created = dl.write(e, layer='local')
+        _path, created = dl.write(e, layer='local')
         assert created and local.get('new-mem') is not None
-        path2, created2 = dl.write(e, layer='global')
+        _path2, created2 = dl.write(e, layer='global')
         assert created2 and glob.get('new-mem') is not None
 
 

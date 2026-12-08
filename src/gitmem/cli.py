@@ -46,7 +46,8 @@ def _cmd_import(args) -> int:
 def _store(args) -> MemoryStore:
     """按 --scope 路由：local=仓库级（默认 cwd/.agent-memory），global=~/.gitmem"""
     if getattr(args, 'scope', None) == 'local':
-        return MemoryStore(Path.cwd() / '.agent-memory')
+        # MemoryStore(base).dir = base/.agent-memory，传仓库根本身即可
+        return MemoryStore(Path.cwd())
     root = Path(args.root or os.environ.get('GITMEM_ROOT', Path.home() / '.gitmem'))
     return MemoryStore(root)
 
