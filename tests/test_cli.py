@@ -12,6 +12,12 @@ def root(tmp_path, monkeypatch):
     return r
 
 
+@pytest.fixture
+def global_root(root):
+    """显式 global scope 的根（init 默认 local 后，global 测试用）"""
+    return root
+
+
 class TestWriteAndRecall:
     def test_write_then_recall(self, root, capsys):
         assert main(['write', '--name', 'ruff-drift',
@@ -40,13 +46,18 @@ class TestWriteAndRecall:
 
 
 class TestLifecycle:
-    def test_init(self, root, capsys):
-        assert main(['init']) == 0
+    def test_init(self, root, monkeypatch, capsys):
+        root.mkdir(parents=True, exist_ok=True)
+        monkeypatch.chdir(root)
+        monkeypatch.setenv('GITMEM_ROOT', str(root / 'memroot'))
+        assert main(['init', '--scope', 'global']) == 0
+        assert (root / 'memroot' / '.agent-memory' / 'README.md').exists()
+        assert main(['init', '--scope', 'local']) == 0
         assert (root / '.agent-memory' / 'README.md').exists()
         assert '记忆库就绪' in capsys.readouterr().out
 
     def test_list_empty_then_full(self, root, capsys):
-        main(['init'])
+        main(['init', '--scope', 'global'])
         assert main(['list']) == 0
         assert '空的' in capsys.readouterr().out
         main(['write', '--name', 'a', '--body', '首行摘要'])
@@ -99,7 +110,7 @@ class TestImportFromGit:
             and list((root / '.agent-memory').glob('*.md')) == []
 
     def test_yes_writes_and_rebuilds_index(self, root, history_repo, capsys):
-        main(['init'])
+        main(['init', '--scope', 'global'])
         assert main(['import', str(history_repo), '--yes']) == 0
         out = capsys.readouterr().out
         assert '已写入 1 条' in out

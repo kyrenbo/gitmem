@@ -44,6 +44,10 @@ def _cmd_import(args) -> int:
 
 
 def _store(args) -> MemoryStore:
+    """按 --scope 路由：local=仓库级（默认 cwd/.agent-memory），global=~/.gitmem"""
+    if getattr(args, 'scope', None) == 'local':
+        # MemoryStore(base).dir = base/.agent-memory，传仓库根本身即可
+        return MemoryStore(Path.cwd())
     root = Path(args.root or os.environ.get('GITMEM_ROOT', Path.home() / '.gitmem'))
     return MemoryStore(root)
 
@@ -136,6 +140,8 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest='command', required=True)
 
     p = sub.add_parser('init', help='初始化记忆库目录')
+    p.add_argument('--scope', choices=['local', 'global'], default='local',
+                   help='local=仓库级 .agent-memory（默认）；global=~/.gitmem')
     p.set_defaults(func=_cmd_init)
 
     p = sub.add_parser('import', help='从 git 提交历史提炼教训型初始记忆')

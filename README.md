@@ -27,7 +27,7 @@
 ```bash
 pip install -e .
 
-# 人的视角
+# 人的视角（默认 local：当前仓库下建 .agent-memory/；--scope global 建全局 ~/.gitmem）
 gitmem init
 gitmem write --name bare-pytest-syspath --tags ci,pytest \
   --body "裸 pytest 不把 CWD 加 sys.path；治本：根 conftest.py + CI 统一 python -m"
@@ -49,6 +49,16 @@ gitmem import /path/to/your-repo --yes      # 确认写入
 commit 记「做了什么」，记忆记「学到了什么」。环境事实、协作偏好、跨仓库约定、
 调研结论——这些没有 diff 的知识写进 commit 是污染，是 gitmem 的宿主；
 `import` 只从历史里捞教训型 commit（fix/根因/治本口径），其余知识靠日常 `write` 积累。
+
+## 双层记忆
+
+记忆分两层，各管各的事：
+
+- **local**：`<repo>/.agent-memory/`——项目相关（这个仓库的坑、约定），随仓库 git 化，`git log` 就是成长史
+- **global**：`~/.gitmem/`（`GITMEM_ROOT` 可改）——跨项目（环境事实、用户偏好、工具通病）
+
+合并规则：同名条目 **local 覆盖 global**（项目上下文优先）；`recall_all` 双层召回按相关度合并排序。
+CLI 用 `gitmem init --scope local|global` 初始化对应层；双层聚合见 `gitmem.layers.DualLayer`。
 
 ## 记忆格式
 
@@ -75,12 +85,13 @@ decay: keep
 
 - 召回是**关键词+结构化匹配**，非语义检索——精确词命中强，同义改写弱（v0.2 留 rerank 插槽，默认零 AI 依赖不变）
 - 记忆质量靠写入把关（prompt 引导"只记学到的"），不做自动事实抽取——**宁缺毋假，假记忆比没记忆更害人**
-- 单机单根（`GITMEM_ROOT`，默认 `~/.gitmem`）；仓库级/全局级双层规划在 v0.2
+- 仓库级/全局级双层已落地（`DualLayer` + CLI `--scope`）；MCP server 当前接全局层，双层路由规划中
 
 ## 状态
 
 v0.2.0：核心库 + MCP server（5 工具）+ CLI（8 子命令，含 `import` 冷启动）+ 写作规范 skill，77 tests。
-规划中：仓库级（`.agent-memory/`）与全局级（`~/.gitmem`）双层记忆、LLM rerank 插槽（默认零 AI 依赖不变）、衰减自动归档。
+main 已合入：双层记忆（`DualLayer` + CLI `--scope`），85 tests。
+规划中：MCP 双层路由、LLM rerank 插槽（默认零 AI 依赖不变）、衰减自动归档。
 
 ## License
 
