@@ -5,6 +5,18 @@
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [Unreleased]
+
+### 新增
+- **双层记忆 `gitmem.layers.DualLayer`**：仓库级 `<repo>/.agent-memory/`（local，随仓库 git 化）与全局级 `~/.gitmem/`（global，跨项目）——合并视图同名 local 优先；`recall_all` 双层召回按相关度合并排序；写入路由由调用方显式指定，不静默猜测
+- **CLI `init --scope local|global`**：local（默认）在当前仓库建 `.agent-memory/`；global 走 `GITMEM_ROOT`/`~/.gitmem`
+
+### 修复
+- `init` local 路由曾把目录双层嵌套成 `.agent-memory/.agent-memory`（`MemoryStore(base)` 内部自拼一层，`_store` 应传仓库根本身）
+
+### 测试
+- 77 → 85 tests（DualLayer 聚合 8 项 + CLI scope 路由端到端）
+
 ## [0.2.0] - 2026-12-08
 
 主题发布：「冷启动」——记忆库不再是空手起家。
